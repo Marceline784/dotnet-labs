@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Wardrobe.Api.Infrastructure;
+using Wardrobe.Api.Metrics;
 using Wardrobe.Bll.Common;
 using Wardrobe.Bll.Dtos;
 using Wardrobe.Bll.Services;
@@ -11,8 +12,14 @@ namespace Wardrobe.Api.Controllers;
 [ApiController]
 [Route("api/wardrobe-items")]
 [Produces("application/json")]
-public class WardrobeItemsController(IWardrobeItemService service) : ControllerBase
+public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetrics metrics) : ControllerBase
 {
+    private T Laundry<T>(T result, string direction)
+    {
+        metrics.LaundryChanged(direction);   // Лаб. 07
+        return result;
+    }
+
     /// <summary>
     /// Список із пагінацією, фільтрацією та сортуванням (усе виконується в SQL).
     /// Метадані пагінації повертаються і в тілі, і в заголовках X-Total-Count, X-Page, X-Page-Size, X-Total-Pages.
@@ -59,6 +66,7 @@ public class WardrobeItemsController(IWardrobeItemService service) : ControllerB
             return ValidationProblem(new ValidationProblemDetails(validation.ToErrors()));
 
         var created = await service.CreateAsync(input, ct);
+        metrics.ItemCreated(created.Slot);   // Лаб. 07
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -77,7 +85,9 @@ public class WardrobeItemsController(IWardrobeItemService service) : ControllerB
         if (!validation.IsValid)
             return ValidationProblem(new ValidationProblemDetails(validation.ToErrors()));
 
-        return Ok(await service.UpdateAsync(id, input, ct));
+        var updated = await service.UpdateAsync(id, input, ct);
+        metrics.ItemUpdated();   // Лаб. 07
+        return Ok(updated);
     }
 
     [HttpDelete("{id:long}")]
@@ -97,14 +107,14 @@ public class WardrobeItemsController(IWardrobeItemService service) : ControllerB
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<WardrobeItemDetailsDto>> MarkInLaundry(long id, CancellationToken ct)
-        => Ok(await service.MarkInLaundryAsync(id, ct));
+        => Ok(Laundry(await service.MarkInLaundryAsync(id, ct), "in"));
 
     [HttpDelete("{id:long}/laundry")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<WardrobeItemDetailsDto>> ReturnFromLaundry(long id, CancellationToken ct)
-        => Ok(await service.ReturnFromLaundryAsync(id, ct));
+        => Ok(Laundry(await service.ReturnFromLaundryAsync(id, ct), "out"));
 
     /// <summary>Речі користувача, які зараз у пранні (специфікація ItemsInLaundrySpec).</summary>
     [HttpGet("~/api/users/{userId:long}/laundry")]

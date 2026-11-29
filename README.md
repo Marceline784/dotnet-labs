@@ -398,6 +398,22 @@ curl -i -H "X-Correlation-Id: demo-123" http://localhost:5000/api/categories
 
 Маршрути, що дивитись у Dashboard і сценарій відмови: [docs/lab05-platform.md](docs/lab05-platform.md).
 
+## Resilience, метрики, health checks (Лаб. 07)
+
+Код: `Platform.Aggregator/Resilience/`, `Platform.Aggregator/HealthChecks/`, `Platform.ServiceDefaults/Health/`, `<Сервіс>.Api/Metrics/`, `<Сервіс>.Api/HealthChecks/`. Повний опис і сценарії: [docs/lab07-resilience.md](docs/lab07-resilience.md).
+
+Політики клієнтів Aggregator (стандартний обробник замінюється для кожного клієнта, без нашарування; gRPC-клієнти додатково мають retry за gRPC-статусами):
+
+| Клієнт | Критичність | HTTP retry | Таймаут спроби / загальний | Circuit breaker (ratio / min / sampling / break) | gRPC retry | Чому |
+|---|---|---|---|---|---|---|
+| recommendations-api | критичний | 4, 300 мс | 5 с / 30 с | 0.3 / 5 / 20 с / 10 с | 4 спроби | без рекомендації картку не зібрати |
+| wardrobe-api | критичний | 4, 300 мс | 5 с / 30 с | 0.3 / 5 / 20 с / 10 с | 4 спроби | без речей картка безглузда |
+| feedback-api | некритичний | 1, 200 мс | 2 с / 5 с | 0.7 / 5 / 10 с / 15 с | 2 спроби | Aggregator повертає часткову відповідь і без відгуків |
+
+Redis: graceful degradation (`TwoLevelCache` у Wardrobe.Bll і Feedback.Application, кеш агрегованих відповідей в Aggregator): при збої Redis сервіс читає з бази, помилка логується. Health check Redis має статус `Degraded`.
+
+Health endpoints (Development): `/health/live`, `/health/ready` (JSON з деталями кожної перевірки), `/health/startup`, `/health`; в AppHost для кожного ресурсу `WithHttpHealthCheck("/health")`. Навантаження для метрик: `bash scripts/lab07-smoke.sh`.
+
 ## Робота з Git
 
 - Кожна лабораторна розробляється в **окремій гілці** (`lab-01`, `lab-02`, `lab-03`, `lab-04`, ...), що відгалужується від попередньої; `main` містить лише початковий коміт.

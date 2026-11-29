@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Recommendations.Api.Metrics;
 using Recommendations.Bll.Dtos;
 using Recommendations.Bll.Services;
 
@@ -8,7 +9,7 @@ namespace Recommendations.Api.Controllers;
 [ApiController]
 [Route("api/outfits")]
 [Produces("application/json")]
-public class OutfitsController(IOutfitService outfits) : ControllerBase
+public class OutfitsController(IOutfitService outfits, RecommendationMetrics metrics) : ControllerBase
 {
     [HttpGet("{id:long}")]
     [ProducesResponseType<OutfitDto>(StatusCodes.Status200OK)]
@@ -26,7 +27,11 @@ public class OutfitsController(IOutfitService outfits) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<OutfitDto>> ChangeStatus(long id, ChangeOutfitStatusDto input, CancellationToken ct)
-        => Ok(await outfits.ChangeStatusAsync(id, input, ct));
+    {
+        var updated = await outfits.ChangeStatusAsync(id, input, ct);
+        metrics.OutfitStatusChanged(updated.Status);   // Лаб. 07
+        return Ok(updated);
+    }
 
     [HttpDelete("{id:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

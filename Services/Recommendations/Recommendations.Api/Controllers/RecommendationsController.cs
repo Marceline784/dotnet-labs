@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Recommendations.Api.Metrics;
 using Recommendations.Bll.Dtos;
 using Recommendations.Bll.Services;
 
@@ -8,7 +9,7 @@ namespace Recommendations.Api.Controllers;
 [ApiController]
 [Route("api/recommendations")]
 [Produces("application/json")]
-public class RecommendationsController(IRecommendationService recommendations) : ControllerBase
+public class RecommendationsController(IRecommendationService recommendations, RecommendationMetrics metrics) : ControllerBase
 {
     /// <summary>
     /// Створює рекомендацію: автоматична погода -> відбір речей -> образи для каруселі.
@@ -23,6 +24,7 @@ public class RecommendationsController(IRecommendationService recommendations) :
     public async Task<ActionResult<RecommendationDto>> Create(CreateRecommendationDto input, CancellationToken ct)
     {
         var created = await recommendations.CreateAsync(input, ct);
+        metrics.RecommendationCreated(created.Outfits.Count);   // Лаб. 07: лічильник одразу після успішної операції
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 

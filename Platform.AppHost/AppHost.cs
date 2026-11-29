@@ -61,26 +61,31 @@ builder.Eventing.Subscribe<ResourceReadyEvent>(sql.Resource, async (@event, ct) 
     }
 });
 
-// ---- Сервіси: кожен стартує після того, як його база готова ----
+// ---- Сервіси: кожен стартує після того, як його база готова. Лаб. 07: WithHttpHealthCheck("/health"): Dashboard показує
+//      Healthy / Degraded / Unhealthy, а WaitFor чекає, поки залежність стане здоровою, а не лише запуститься ----
 var recommendations = builder.AddProject<Projects.Recommendations_Api>("recommendations-api")
     .WithReference(recommendationsDb)
-    .WaitFor(recommendationsDb);
+    .WaitFor(recommendationsDb)
+    .WithHttpHealthCheck("/health");
 
 var wardrobe = builder.AddProject<Projects.Wardrobe_Api>("wardrobe-api")
     .WithReference(wardrobeDb)
     .WaitFor(wardrobeDb)
-    .WithReference(redis).WaitFor(redis);
+    .WithReference(redis).WaitFor(redis)
+    .WithHttpHealthCheck("/health");
 
 var feedback = builder.AddProject<Projects.Feedback_WebApi>("feedback-api")
     .WithReference(feedbackDb)
     .WaitFor(feedbackDb)
-    .WithReference(redis).WaitFor(redis);
+    .WithReference(redis).WaitFor(redis)
+    .WithHttpHealthCheck("/health");
 
 // ---- Лаб. 05: Aggregator опитує сервіси за логічними іменами (service discovery) ----
 var aggregator = builder.AddProject<Projects.Platform_Aggregator>("aggregator")
     .WithReference(recommendations).WithReference(wardrobe).WithReference(feedback)
     .WithReference(redis).WaitFor(redis)
-    .WaitFor(recommendations).WaitFor(wardrobe).WaitFor(feedback);
+    .WaitFor(recommendations).WaitFor(wardrobe).WaitFor(feedback)
+    .WithHttpHealthCheck("/health");
 
 // ---- Лаб. 05: Gateway (YARP): єдина точка входу на фіксованому порту 5000 ----
 builder.AddProject<Projects.Platform_ApiGateway>("gateway")
@@ -88,6 +93,7 @@ builder.AddProject<Projects.Platform_ApiGateway>("gateway")
     .WithExternalHttpEndpoints()
     .WithReference(recommendations).WithReference(wardrobe).WithReference(feedback)
     .WithReference(aggregator)
-    .WaitFor(aggregator);
+    .WaitFor(aggregator)
+    .WithHttpHealthCheck("/health", endpointName: "public");
 
 builder.Build().Run();

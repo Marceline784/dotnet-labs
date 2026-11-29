@@ -2,6 +2,8 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Wardrobe.Api.GrpcServices;
+using Wardrobe.Api.HealthChecks;
+using Wardrobe.Api.Metrics;
 using Wardrobe.Api.Infrastructure;
 using Wardrobe.Bll.Caching;
 using Wardrobe.Bll.Mapping;
@@ -31,6 +33,8 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Лаб. 06: кеш L1 (IMemoryCache) + L2 (Redis); IWardrobeItemService і ICategoryService відкриваються через кешуючі декоратори
 builder.AddWardrobeCaching();
 builder.Services.AddWardrobeGrpc();
+builder.AddWardrobeMetrics();          // Лаб. 07: бізнес-метрики
+builder.AddWardrobeHealthChecks();     // Лаб. 07: SQL Server, Redis (Degraded), gRPC Health Checking Protocol
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.LicenseKey = builder.Configuration["AutoMapper:LicenseKey"];
@@ -39,7 +43,7 @@ builder.Services.AddAutoMapper(cfg =>
 builder.Services.AddValidatorsFromAssemblyContaining<CreateWardrobeItemDtoValidator>();
 
 // ---- Web API ----
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<MetricsActionFilter>());   // Лаб. 07: тривалість операцій
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
     ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier;
@@ -78,6 +82,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapWardrobeGrpc();      // Лаб. 06: gRPC-ендпоінти (HTTP/2 через https)
+app.MapGrpcHealthChecksService();   // Лаб. 07: grpc.health.v1.Health
 app.Run();
 
 // потрібно для інтеграційних тестів (WebApplicationFactory<Program>)

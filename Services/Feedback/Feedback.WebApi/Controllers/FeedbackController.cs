@@ -9,6 +9,7 @@ using Feedback.Application.Feedbacks.Queries.GetFeedbackById;
 using Feedback.Application.Feedbacks.Queries.GetFeedbackList;
 using Feedback.WebApi.Contracts;
 using Feedback.WebApi.Mapping;
+using Feedback.WebApi.Metrics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Feedback.WebApi.Controllers;
@@ -19,7 +20,7 @@ namespace Feedback.WebApi.Controllers;
 /// </summary>
 [Route("api/feedback")]
 [Produces("application/json")]
-public class FeedbackController(IMapper mapper) : ApiControllerBase
+public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiControllerBase
 {
     /// <summary>Список із фільтрами, повнотекстовим пошуком (search) і пагінацією на рівні MongoDB.</summary>
     [HttpGet]
@@ -57,6 +58,7 @@ public class FeedbackController(IMapper mapper) : ApiControllerBase
     public async Task<ActionResult<IdResponse>> Create(CreateFeedbackRequest request, CancellationToken ct)
     {
         var id = await Mediator.Send(mapper.Map<CreateFeedbackCommand>(request), ct);
+        metrics.FeedbackCreated(request.Feeling);   // Лаб. 07
         return CreatedAtAction(nameof(GetById), new { id }, new IdResponse(id));
     }
 
@@ -99,6 +101,7 @@ public class FeedbackController(IMapper mapper) : ApiControllerBase
         });
 
         var version = await Mediator.Send(command, ct);
+        metrics.CommentAdded();   // Лаб. 07
         SetETag(version);
         return Ok(new VersionResponse(version));
     }

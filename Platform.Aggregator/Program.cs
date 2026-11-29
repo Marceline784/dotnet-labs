@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Platform.Aggregator.Caching;
 using Platform.Aggregator.Clients;
+using Platform.Aggregator.HealthChecks;
+using Platform.Aggregator.Resilience;
 using Platform.Aggregator.Services;
 using Wearcast.Contracts.Feedback;
 using Wearcast.Contracts.Recommendations;
@@ -11,15 +13,21 @@ builder.AddServiceDefaults();   // Serilog, OpenTelemetry, CorrelationId, servic
 
 // ---- Лаб. 06: gRPC-клієнти замість HttpClient. Адреса = логічне ім'я ресурсу AppHost (service discovery, https для HTTP/2);
 //      resilience і CorrelationIdHandler з ServiceDefaults діють і тут (клієнти створює та сама фабрика HttpClient) ----
-builder.Services.AddGrpcClient<RecommendationsService.RecommendationsServiceClient>(o => o.Address = new Uri("https://recommendations-api"));
-builder.Services.AddGrpcClient<WardrobeService.WardrobeServiceClient>(o => o.Address = new Uri("https://wardrobe-api"));
-builder.Services.AddGrpcClient<FeedbackService.FeedbackServiceClient>(o => o.Address = new Uri("https://feedback-api"));
+// ---- Лаб. 07: політики resilience за критичністю сервісу (ResiliencePolicies.cs); стандартний обробник з ServiceDefaults
+//      замінюється, а не нашаровується; retry за gRPC-статусами налаштовується на каналі ----
+builder.Services.AddGrpcClient<RecommendationsService.RecommendationsServiceClient>(o => o.Address = new Uri("https://recommendations-api"))
+    .AddWearcastResilience("recommendations-api", ResilienceProfiles.Critical);
+builder.Services.AddGrpcClient<WardrobeService.WardrobeServiceClient>(o => o.Address = new Uri("https://wardrobe-api"))
+    .AddWearcastResilience("wardrobe-api", ResilienceProfiles.Critical);
+builder.Services.AddGrpcClient<FeedbackService.FeedbackServiceClient>(o => o.Address = new Uri("https://feedback-api"))
+    .AddWearcastResilience("feedback-api", ResilienceProfiles.NonCritical);
 builder.Services.AddScoped<RecommendationsClient>();
 builder.Services.AddScoped<WardrobeClient>();
 builder.Services.AddScoped<FeedbackClient>();
 
 // ---- Redis: кеш агрегованих відповідей (TTL 30 с) ----
-builder.AddRedisDistributedCache("redis");
+builder.AddRedisDistributedCache("redis", s => s.DisableHealthChecks = true);   // власний health check (Degraded): HealthChecks/
+builder.AddAggregatorHealthChecks();   // Лаб. 07: gRPC-залежності + Redis
 builder.Services.AddSingleton<AggregatorMetrics>();
 builder.Services.AddScoped<RecommendationCardService>();
 
@@ -38,6 +46,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+ResilienceLog.Logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Wearcast.Resilience");
 app.MapDefaultEndpoints();
 
 app.UseExceptionHandler();

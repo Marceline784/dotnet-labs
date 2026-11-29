@@ -9,6 +9,7 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using Platform.ServiceDefaults;
+using Platform.ServiceDefaults.Health;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
@@ -93,7 +94,12 @@ public static class Extensions
                 .AddMeter("Wearcast.*")
                 .AddMeter("Wearcast.Wardrobe.Cache")      // Лаб. 06: метрики кешу cache.hits / cache.misses (L1/L2)
                 .AddMeter("Wearcast.Feedback.Cache")
-                .AddMeter("Wearcast.Aggregator.Cache"))
+                .AddMeter("Wearcast.Aggregator.Cache")
+                .AddMeter("Polly")                        // Лаб. 07: resilience.polly.strategy.events, attempt.duration, pipeline.duration
+                // межі кошиків для гістограм тривалості бізнес-операцій (*.operation.duration), мс
+                .AddView(i => i.Name.EndsWith(".operation.duration")
+                    ? new ExplicitBucketHistogramConfiguration { Boundaries = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000] }
+                    : null))
             .WithTracing(t =>
             {
                 if (!isDev) // у Development 100 %, у Production відсоток із Telemetry:SamplingRatio
@@ -118,18 +124,39 @@ public static class Extensions
 
     public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+        // Лаб. 07: self = liveness (без зовнішніх залежностей); startup = застосунок завершив запуск
+        builder.Services.AddSingleton<StartupHealthCheck>();
+        builder.Services.AddHostedService<StartupHealthMarker>();
+        builder.Services.AddHealthChecks()
+            .AddCheck("self", () => HealthCheckResult.Healthy(), [HealthTags.Live])
+            .AddCheck<StartupHealthCheck>("startup", tags: [HealthTags.Startup]);
         return builder;
     }
 
+    /// <summary>
+    /// /health (усі перевірки), /alive і /health/live (liveness: лише процес), /health/ready (readiness: залежності,
+    /// Degraded дає 200, Unhealthy дає 503), /health/startup. З міркувань безпеки лише в Development.
+    /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         if (app.Environment.IsDevelopment())
         {
-            app.MapHealthChecks(HealthEndpointPath);
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+            app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions { ResponseWriter = HealthResponseWriter.WriteAsync });
+            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions { Predicate = r => r.Tags.Contains(HealthTags.Live) });
+            app.MapHealthChecks("/health/live", new HealthCheckOptions
             {
-                Predicate = r => r.Tags.Contains("live")
+                Predicate = r => r.Tags.Contains(HealthTags.Live),
+                ResponseWriter = HealthResponseWriter.WriteAsync
+            });
+            app.MapHealthChecks("/health/ready", new HealthCheckOptions
+            {
+                Predicate = r => r.Tags.Contains(HealthTags.Ready),
+                ResponseWriter = HealthResponseWriter.WriteAsync
+            });
+            app.MapHealthChecks("/health/startup", new HealthCheckOptions
+            {
+                Predicate = r => r.Tags.Contains(HealthTags.Startup),
+                ResponseWriter = HealthResponseWriter.WriteAsync
             });
         }
         return app;
