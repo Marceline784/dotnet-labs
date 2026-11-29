@@ -17,7 +17,7 @@ public static class CachingExtensions
             o.ExpirationScanFrequency = TimeSpan.FromMinutes(1);
             o.TrackStatistics = true;
         });
-        builder.AddRedisDistributedCache("redis");
+        builder.AddRedisDistributedCache("redis", s => s.DisableHealthChecks = true);   // власний health check зі статусом Degraded: Feedback.WebApi/HealthChecks
         builder.Services.AddSingleton<CacheMetrics>();
         builder.Services.AddSingleton<ICacheService, TwoLevelCache>();
 

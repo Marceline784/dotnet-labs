@@ -16,7 +16,7 @@ public static class CachingExtensions
             o.ExpirationScanFrequency = TimeSpan.FromMinutes(1);
             o.TrackStatistics = true;
         });
-        builder.AddRedisDistributedCache("redis");          // ім'я збігається з ресурсом «redis» в AppHost
+        builder.AddRedisDistributedCache("redis", s => s.DisableHealthChecks = true);   // ім'я = ресурс «redis» в AppHost; власний health check зі статусом Degraded: Wardrobe.Api/HealthChecks
         builder.Services.AddSingleton<CacheMetrics>();
         builder.Services.AddSingleton<ICacheService, TwoLevelCache>();
 

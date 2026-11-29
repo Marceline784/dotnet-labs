@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.*" />
+    <PackageReference Include="Grpc.AspNetCore.HealthChecks" Version="2.*" />
   </ItemGroup>
 
   <ItemGroup>

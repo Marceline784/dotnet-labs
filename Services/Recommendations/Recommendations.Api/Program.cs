@@ -1,4 +1,10 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using Recommendations.Api.Auth;
 using Recommendations.Api.GrpcServices;
+using Recommendations.Api.HealthChecks;
+using Recommendations.Api.Metrics;
 using Recommendations.Api.Infrastructure;
 using Recommendations.Bll.Generation;
 using Recommendations.Bll.Mapping;
@@ -9,6 +15,29 @@ using Recommendations.Dal.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();   // Лаб. 05: Serilog, OpenTelemetry, health checks, service discovery, CorrelationId
+
+// JWT authentication for Wearcast. Development signing key is stored in appsettings.Development.json.
+var jwtSection = builder.Configuration.GetSection("Jwt");
+var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
+builder.Services.Configure<JwtOptions>(jwtSection);
+builder.Services.AddScoped<AuthService>();
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+builder.Services.AddAuthorization();
 
 // ---- Підключення до БД: з appsettings.json, перевизначається змінною оточення ConnectionStrings__RecommendationsDb
 //      (саме так передає рядок підключення .NET Aspire, коли ім'я ресурсу в AppHost збігається з цим) ----
@@ -47,9 +76,11 @@ builder.Services.AddAutoMapper(cfg =>
 });
 
 builder.Services.AddRecommendationsGrpc();   // Лаб. 06
+builder.AddRecommendationsMetrics();         // Лаб. 07: бізнес-метрики
+builder.AddRecommendationsHealthChecks();    // Лаб. 07: SQL Server + gRPC Health Checking Protocol
 
 // ---- Web API: тонкі контролери; помилки у форматі ProblemDetails (RFC 9457) ----
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<MetricsActionFilter>());   // Лаб. 07: тривалість операцій
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
     ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier;
@@ -68,6 +99,8 @@ app.MapDefaultEndpoints();      // Лаб. 05: /health і /alive
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseExceptionHandler();   // винятки -> ProblemDetails (DomainExceptionHandler)
 app.UseStatusCodePages();    // порожні 404/405 тощо -> ProblemDetails
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -77,6 +110,10 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapRecommendationsGrpc();   // Лаб. 06: gRPC-ендпоінти
+app.MapGrpcHealthChecksService();   // Лаб. 07: grpc.health.v1.Health
+
+// Add the authentication columns/table automatically to the existing Recommendations database.
+await AuthDatabaseInitializer.InitializeAsync(connectionString);
 app.Run();
 
 // потрібно для інтеграційних тестів (WebApplicationFactory<Program>)

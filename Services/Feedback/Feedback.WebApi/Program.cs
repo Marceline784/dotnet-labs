@@ -3,6 +3,8 @@ using Feedback.Application.Caching;
 using Feedback.Infrastructure;
 using Feedback.WebApi.ErrorHandling;
 using Feedback.WebApi.GrpcServices;
+using Feedback.WebApi.HealthChecks;
+using Feedback.WebApi.Metrics;
 using Feedback.WebApi.Mapping;
 using Feedback.WebApi.Middleware;
 using Serilog;
@@ -17,6 +19,8 @@ builder.Services
 
 builder.AddFeedbackCaching();            // Лаб. 06: L1 (IMemoryCache) + L2 (Redis) + CachingBehavior (після AddApplication)
 builder.Services.AddFeedbackGrpc();      // Лаб. 06
+builder.AddFeedbackMetrics();            // Лаб. 07: бізнес-метрики
+builder.AddFeedbackHealthChecks();       // Лаб. 07: MongoDB, Redis (Degraded), gRPC Health Checking Protocol
 
 builder.Services.AddAutoMapper(cfg =>
 {
@@ -25,7 +29,7 @@ builder.Services.AddAutoMapper(cfg =>
 });
 
 // ---- Web API ----
-builder.Services.AddControllers();
+builder.Services.AddControllers(o => o.Filters.Add<MetricsActionFilter>());   // Лаб. 07: тривалість операцій
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ctx =>
 {
     ctx.ProblemDetails.Extensions["traceId"] = ctx.HttpContext.TraceIdentifier;
@@ -53,6 +57,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapFeedbackGrpc();      // Лаб. 06: gRPC-ендпоінти
+app.MapGrpcHealthChecksService();   // Лаб. 07: grpc.health.v1.Health
 app.Run();
 
 // потрібно для інтеграційних тестів (WebApplicationFactory<Program>)
