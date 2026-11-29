@@ -4,6 +4,7 @@ using Feedback.Infrastructure;
 using Feedback.WebApi.ErrorHandling;
 using Feedback.WebApi.GrpcServices;
 using Feedback.WebApi.HealthChecks;
+using Feedback.WebApi.IntegrationEvents;
 using Feedback.WebApi.Metrics;
 using Feedback.WebApi.Mapping;
 using Feedback.WebApi.Middleware;
@@ -19,6 +20,7 @@ builder.Services
 
 builder.AddFeedbackCaching();            // Лаб. 06: L1 (IMemoryCache) + L2 (Redis) + CachingBehavior (після AddApplication)
 builder.Services.AddFeedbackGrpc();      // Лаб. 06
+builder.AddFeedbackIntegrationEvents();   // Лаб. 08: RabbitMQ, consumer UserDisplayNameChanged
 builder.AddFeedbackMetrics();            // Лаб. 07: бізнес-метрики
 builder.AddFeedbackHealthChecks();       // Лаб. 07: MongoDB, Redis (Degraded), gRPC Health Checking Protocol
 

@@ -14,6 +14,13 @@ public class CreateUserDto
     public string DisplayName { get; set; } = "";
 }
 
+/// <summary>Вхідний контракт зміни відображуваного імені.</summary>
+public class RenameUserDto
+{
+    [Required, StringLength(100, MinimumLength = 1)]
+    public string DisplayName { get; set; } = "";
+}
+
 public record UserProfileDto(long UserId, string City, decimal? Latitude, decimal? Longitude,
     decimal ColdSensitivity, string? StylePreference);
 

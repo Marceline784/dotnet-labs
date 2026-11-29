@@ -13,6 +13,7 @@ public interface IUserRepository
     Task<IReadOnlyList<User>> GetAllAsync(CancellationToken ct = default);
     Task<long> AddAsync(User user, CancellationToken ct = default);
     Task<bool> DeleteAsync(long id, CancellationToken ct = default);
+    Task<bool> UpdateDisplayNameAsync(long id, string displayName, CancellationToken ct = default);
 
     Task<UserProfile?> GetProfileAsync(long userId, CancellationToken ct = default);
     Task SaveProfileAsync(UserProfile profile, CancellationToken ct = default);

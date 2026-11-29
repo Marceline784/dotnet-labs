@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using Recommendations.Api.Auth;
 using Recommendations.Api.GrpcServices;
 using Recommendations.Api.HealthChecks;
+using Recommendations.Api.IntegrationEvents;
 using Recommendations.Api.Metrics;
 using Recommendations.Api.Infrastructure;
 using Recommendations.Bll.Generation;
@@ -76,6 +77,7 @@ builder.Services.AddAutoMapper(cfg =>
 });
 
 builder.Services.AddRecommendationsGrpc();   // Лаб. 06
+builder.AddRecommendationsIntegrationEvents();   // Лаб. 08: RabbitMQ, consumer WardrobeItemChanged, publisher UserDisplayNameChanged
 builder.AddRecommendationsMetrics();         // Лаб. 07: бізнес-метрики
 builder.AddRecommendationsHealthChecks();    // Лаб. 07: SQL Server + gRPC Health Checking Protocol
 

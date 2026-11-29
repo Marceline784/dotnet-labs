@@ -17,6 +17,10 @@ public sealed class WardrobeItemRepository : BaseDapperRepository<WardrobeItem>,
     /// Застаріла подія (старіший SourceUpdatedAt) ігнорується процедурою.
     /// </summary>
     public override Task<long> AddAsync(WardrobeItem item, CancellationToken ct = default) =>
+        UpsertCopyAsync(item, isDeleted: false, ct);
+
+    /// <summary>Те саме, що AddAsync, але з ознакою видалення (подія WardrobeItemChanged з IsDeleted = true).</summary>
+    public Task<long> UpsertCopyAsync(WardrobeItem item, bool isDeleted, CancellationToken ct = default) =>
         GuardAsync<long>(async () =>
         {
             await EnsureOpenAsync(ct);
@@ -35,7 +39,7 @@ public sealed class WardrobeItemRepository : BaseDapperRepository<WardrobeItem>,
                     item.WaterResistance,
                     item.IsAvailable,
                     item.PrimaryImageUrl,
-                    IsDeleted = false,
+                    IsDeleted = isDeleted,
                     item.SourceUpdatedAt
                 },
                 Transaction,

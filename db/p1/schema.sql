@@ -186,6 +186,14 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_OutfitItems_WardrobeItemId' AND object_id = OBJECT_ID(N'dbo.OutfitItems'))
 CREATE INDEX IX_OutfitItems_WardrobeItemId ON dbo.OutfitItems (WardrobeItemId);
 GO
+-- Лаб. 08: оброблені події (ідемпотентність consumer-ів)
+IF OBJECT_ID(N'dbo.ProcessedEvents', N'U') IS NULL
+CREATE TABLE dbo.ProcessedEvents (
+    EventId     UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ProcessedEvents PRIMARY KEY,
+    EventType   NVARCHAR(100) NOT NULL,
+    ProcessedAt DATETIME2 NOT NULL CONSTRAINT DF_ProcessedEvents_At DEFAULT SYSUTCDATETIME()
+);
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_OSH_Outfit_ChangedAt' AND object_id = OBJECT_ID(N'dbo.OutfitStatusHistory'))
 CREATE INDEX IX_OSH_Outfit_ChangedAt ON dbo.OutfitStatusHistory (OutfitId, ChangedAt);
 GO
