@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Serilog;
 using Wardrobe.Api.GrpcServices;
 using Wardrobe.Api.HealthChecks;
+using Wardrobe.Api.IntegrationEvents;
 using Wardrobe.Api.Metrics;
 using Wardrobe.Api.Infrastructure;
 using Wardrobe.Bll.Caching;
@@ -33,6 +34,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Лаб. 06: кеш L1 (IMemoryCache) + L2 (Redis); IWardrobeItemService і ICategoryService відкриваються через кешуючі декоратори
 builder.AddWardrobeCaching();
 builder.Services.AddWardrobeGrpc();
+builder.AddWardrobeIntegrationEvents();   // Лаб. 08: RabbitMQ, publisher, події після збереження
 builder.AddWardrobeMetrics();          // Лаб. 07: бізнес-метрики
 builder.AddWardrobeHealthChecks();     // Лаб. 07: SQL Server, Redis (Degraded), gRPC Health Checking Protocol
 builder.Services.AddAutoMapper(cfg =>

@@ -105,7 +105,8 @@ public static class Extensions
                 if (!isDev) // у Development 100 %, у Production відсоток із Telemetry:SamplingRatio
                     t.SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(ratio)));
 
-                t.AddSource(builder.Environment.ApplicationName)
+                t.AddSource("Platform.Messaging")                 // Лаб. 08: publish/consume spans (TracePropagation)
+                .AddSource(builder.Environment.ApplicationName)
                  .AddSource("Wearcast.*")          // власні spans бізнес-операцій
                  .AddSource("MongoDB.Driver")      // вбудоване трасування драйвера MongoDB 3.x (Feedback)
                  .AddSource("MongoDB.Driver.Core.Extensions.DiagnosticSources") // MongoDB DiagnosticSources (драйвер 2.x або пакет-розширення)

@@ -46,6 +46,19 @@ public sealed class UserService(IUnitOfWork uow, IMapper mapper, ILogger<UserSer
         logger.LogInformation("User {UserId} deleted (soft)", id);
     }
 
+    public async Task<UserDto> RenameAsync(long id, RenameUserDto input, CancellationToken ct = default)
+    {
+        var displayName = input.DisplayName.Trim();
+        if (displayName.Length == 0)
+            throw new ValidationException("Display name must not be empty");
+
+        if (!await uow.Users.UpdateDisplayNameAsync(id, displayName, ct))
+            throw new NotFoundException($"User {id} not found");
+
+        logger.LogInformation("User {UserId} renamed to {DisplayName}", id, displayName);
+        return await GetAsync(id, ct);
+    }
+
     public async Task<UserProfileDto> GetProfileAsync(long userId, CancellationToken ct = default)
     {
         var profile = await uow.Users.GetProfileAsync(userId, ct)

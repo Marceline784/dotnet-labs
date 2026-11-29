@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Recommendations.Bll\Recommendations.Bll.csproj" />
     <ProjectReference Include="..\..\..\Platform.ServiceDefaults\Platform.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\..\Platform.EventBus\Platform.EventBus.csproj" />
   </ItemGroup>
 
   <ItemGroup>

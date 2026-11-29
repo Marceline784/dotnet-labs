@@ -75,6 +75,17 @@ public sealed class UserRepository : RepositoryBase, IUserRepository
             return await command.ExecuteNonQueryAsync(ct) > 0;
         });
 
+    public Task<bool> UpdateDisplayNameAsync(long id, string displayName, CancellationToken ct = default) =>
+        GuardAsync<bool>(async () =>
+        {
+            const string sql = "UPDATE dbo.Users SET DisplayName = @DisplayName, UpdatedAt = SYSUTCDATETIME() WHERE Id = @Id AND IsDeleted = 0";
+            await EnsureOpenAsync(ct);
+            await using var command = new SqlCommand(sql, Connection, Transaction);
+            command.Parameters.Add("@Id", SqlDbType.BigInt).Value = id;
+            command.Parameters.Add("@DisplayName", SqlDbType.NVarChar, 100).Value = displayName;
+            return await command.ExecuteNonQueryAsync(ct) > 0;
+        });
+
     public Task<UserProfile?> GetProfileAsync(long userId, CancellationToken ct = default) =>
         GuardAsync<UserProfile?>(async () =>
         {

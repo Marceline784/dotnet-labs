@@ -414,6 +414,23 @@ Redis: graceful degradation (`TwoLevelCache` у Wardrobe.Bll і Feedback.Applica
 
 Health endpoints (Development): `/health/live`, `/health/ready` (JSON з деталями кожної перевірки), `/health/startup`, `/health`; в AppHost для кожного ресурсу `WithHttpHealthCheck("/health")`. Навантаження для метрик: `bash scripts/lab07-smoke.sh`.
 
+## Подієва архітектура (Лаб. 08)
+
+Код: `Platform.EventBus/` (підключення, топологія, publisher, consumer, трасування), `Services/Wardrobe/Wardrobe.Api/IntegrationEvents/`, `Services/Recommendations/Recommendations.Api/IntegrationEvents/`, `Services/Feedback/Feedback.WebApi/IntegrationEvents/`. Опис, топологія й сценарії: [docs/lab08-events.md](docs/lab08-events.md).
+
+Перед першим запуском задай пароль RabbitMQ (одноразово):
+
+```bash
+dotnet user-secrets set "Parameters:rabbit-password" "WearcastRabbit123" --project Platform.AppHost
+```
+
+Management UI: `http://localhost:15672`. Перевірка: `bash scripts/lab08-smoke.sh`.
+
+| Подія | Видавець | Споживач | Політика з Лаб. 01 |
+|---|---|---|---|
+| `WardrobeItemChangedEvent` | Wardrobe | Recommendations | копія `WardrobeItems` оновлюється подією; знімок `OutfitItems` не змінюється |
+| `UserDisplayNameChangedEvent` | Recommendations | Feedback | копія `author.displayName` оновлюється подією; `itemSnapshot[]` не змінюється |
+
 ## Робота з Git
 
 - Кожна лабораторна розробляється в **окремій гілці** (`lab-01`, `lab-02`, `lab-03`, `lab-04`, ...), що відгалужується від попередньої; `main` містить лише початковий коміт.

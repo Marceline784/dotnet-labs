@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Recommendations.Api.IntegrationEvents;
 using Recommendations.Bll.Dtos;
 using Recommendations.Bll.Services;
 
@@ -8,7 +9,7 @@ namespace Recommendations.Api.Controllers;
 [ApiController]
 [Route("api/users")]
 [Produces("application/json")]
-public class UsersController(IUserService users) : ControllerBase
+public class UsersController(IUserService users, UserEventsPublisher userEvents) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<UserDto>>(StatusCodes.Status200OK)]
@@ -38,6 +39,20 @@ public class UsersController(IUserService users) : ControllerBase
     {
         await users.DeleteAsync(id, ct);
         return NoContent();
+    }
+
+    /// <summary>Змінює ім'я й публікує UserDisplayNameChanged: Відгуки оновлюють свої копії (Лаб. 08).</summary>
+    [HttpPut("{id:long}/display-name")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UserDto>> Rename(long id, RenameUserDto input, CancellationToken ct)
+    {
+        var before = await users.GetAsync(id, ct);
+        var after = await users.RenameAsync(id, input, ct);                       // 1) зміну збережено
+        if (before.DisplayName != after.DisplayName)
+            await userEvents.DisplayNameChangedAsync(id, before.DisplayName, after.DisplayName, ct);   // 2) лише тоді подія
+        return Ok(after);
     }
 
     [HttpGet("{id:long}/profile")]

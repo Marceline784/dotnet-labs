@@ -24,12 +24,14 @@ public sealed class UnitOfWork : IUnitOfWork
         WardrobeItems = new WardrobeItemRepository(_connection, () => _transaction);
         Outfits = new OutfitRepository(_connection, () => _transaction);
         Recommendations = new RecommendationRepository(_connection, () => _transaction);
+        ProcessedEvents = new ProcessedEventRepository(_connection, () => _transaction);
     }
 
     public IUserRepository Users { get; }
     public IWardrobeItemRepository WardrobeItems { get; }
     public IOutfitRepository Outfits { get; }
     public IRecommendationRepository Recommendations { get; }
+    public IProcessedEventRepository ProcessedEvents { get; }
 
     public async Task BeginTransactionAsync(IsolationLevel level = IsolationLevel.ReadCommitted, CancellationToken ct = default)
     {

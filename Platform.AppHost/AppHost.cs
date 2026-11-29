@@ -61,23 +61,34 @@ builder.Eventing.Subscribe<ResourceReadyEvent>(sql.Resource, async (@event, ct) 
     }
 });
 
-// ---- Сервіси: кожен стартує після того, як його база готова. Лаб. 07: WithHttpHealthCheck("/health"): Dashboard показує
-//      Healthy / Degraded / Unhealthy, а WaitFor чекає, поки залежність стане здоровою, а не лише запуститься ----
+// ---- Лаб. 08: RabbitMQ. Пароль задається секретом (стабільний між запусками, бо дані брокера лежать у volume) ----
+var rabbitPassword = builder.AddParameter("rabbit-password", secret: true);
+var rabbit = builder.AddRabbitMQ("messaging", password: rabbitPassword)
+    .WithDataVolume()
+    .WithManagementPlugin(port: 15672);
+
+// ---- Сервіси. Порядок старту feedback, recommendations, wardrobe гарантує, що черги споживачів уже оголошені,
+//      коли publisher починає слати події. WithHttpHealthCheck: Dashboard показує стан, WaitFor чекає на Healthy ----
+var feedback = builder.AddProject<Projects.Feedback_WebApi>("feedback-api")
+    .WithReference(feedbackDb)
+    .WaitFor(feedbackDb)
+    .WithReference(redis).WaitFor(redis)
+    .WithReference(rabbit).WaitFor(rabbit)                  // споживає UserDisplayNameChanged
+    .WithHttpHealthCheck("/health");
+
 var recommendations = builder.AddProject<Projects.Recommendations_Api>("recommendations-api")
     .WithReference(recommendationsDb)
     .WaitFor(recommendationsDb)
+    .WithReference(rabbit).WaitFor(rabbit)                  // споживає WardrobeItemChanged, публікує UserDisplayNameChanged
+    .WaitFor(feedback)
     .WithHttpHealthCheck("/health");
 
 var wardrobe = builder.AddProject<Projects.Wardrobe_Api>("wardrobe-api")
     .WithReference(wardrobeDb)
     .WaitFor(wardrobeDb)
     .WithReference(redis).WaitFor(redis)
-    .WithHttpHealthCheck("/health");
-
-var feedback = builder.AddProject<Projects.Feedback_WebApi>("feedback-api")
-    .WithReference(feedbackDb)
-    .WaitFor(feedbackDb)
-    .WithReference(redis).WaitFor(redis)
+    .WithReference(rabbit).WaitFor(rabbit)                  // публікує WardrobeItemChanged
+    .WaitFor(recommendations)
     .WithHttpHealthCheck("/health");
 
 // ---- Лаб. 05: Aggregator опитує сервіси за логічними іменами (service discovery) ----
