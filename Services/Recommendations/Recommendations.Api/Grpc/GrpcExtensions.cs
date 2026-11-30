@@ -10,7 +10,7 @@ public static class GrpcExtensions
 
     public static WebApplication MapRecommendationsGrpc(this WebApplication app)
     {
-        app.MapGrpcService<RecommendationsGrpcService>();
+        app.MapGrpcService<RecommendationsGrpcService>().RequireAuthorization("perm:recommendations:read");   // Лаб. 09
         return app;
     }
 }

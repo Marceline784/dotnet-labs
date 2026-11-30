@@ -22,23 +22,8 @@ var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
 builder.Services.Configure<JwtOptions>(jwtSection);
 builder.Services.AddScoped<AuthService>();
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt.Issuer,
-            ValidateAudience = true,
-            ValidAudience = jwt.Audience,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromSeconds(30)
-        };
-    });
-builder.Services.AddAuthorization();
+// Лаб. 09: перевірка токенів трьох Identity Provider-ів (Auth Service, IdentityServer, Keycloak) і permission-політики
+builder.AddWearcastAuthentication();
 
 // ---- Підключення до БД: з appsettings.json, перевизначається змінною оточення ConnectionStrings__RecommendationsDb
 //      (саме так передає рядок підключення .NET Aspire, коли ім'я ресурсу в AppHost збігається з цим) ----

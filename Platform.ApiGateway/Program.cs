@@ -6,6 +6,7 @@ using Yarp.ReverseProxy.Model;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();   // Serilog, OpenTelemetry, CorrelationId (middleware стоїть ДО YARP), service discovery
+builder.AddWearcastAuthentication();   // Лаб. 09: JWT валідується в Gateway ПЕРЕД проксіюванням (AuthorizationPolicy у маршрутах YARP)
 
 // ---- YARP: маршрути й кластери з appsettings.json; адреси http://recommendations-api тощо підставляє service discovery ----
 builder.Services.AddReverseProxy()
@@ -55,6 +56,8 @@ app.Use(async (context, next) =>
     }
 });
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapReverseProxy();
 app.MapDefaultEndpoints();
 app.Run();

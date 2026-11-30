@@ -10,7 +10,7 @@ public static class GrpcExtensions
 
     public static WebApplication MapWardrobeGrpc(this WebApplication app)
     {
-        app.MapGrpcService<WardrobeGrpcService>();
+        app.MapGrpcService<WardrobeGrpcService>().RequireAuthorization("perm:wardrobe:read");   // Лаб. 09
         return app;
     }
 }

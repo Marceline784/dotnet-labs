@@ -10,7 +10,7 @@ public static class GrpcExtensions
 
     public static WebApplication MapFeedbackGrpc(this WebApplication app)
     {
-        app.MapGrpcService<FeedbackGrpcService>();
+        app.MapGrpcService<FeedbackGrpcService>().RequireAuthorization("perm:feedback:read");   // Лаб. 09
         return app;
     }
 }

@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults.Security;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Wardrobe.Api.Infrastructure;
@@ -25,6 +26,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     /// Метадані пагінації повертаються і в тілі, і в заголовках X-Total-Count, X-Page, X-Page-Size, X-Total-Pages.
     /// </summary>
     [HttpGet]
+    [RequirePermission("wardrobe:read")]
     [ProducesResponseType<PagedResult<WardrobeItemListDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<WardrobeItemListDto>>> GetList(
@@ -47,12 +49,14 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
 
     /// <summary>Картка речі з деталями, фото й категоріями (один eager-запит).</summary>
     [HttpGet("{id:long}")]
+    [RequirePermission("wardrobe:read")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<WardrobeItemDetailsDto>> GetById(long id, CancellationToken ct)
         => Ok(await service.GetByIdAsync(id, ct));
 
     [HttpPost]
+    [RequirePermission("wardrobe:create")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -71,6 +75,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     }
 
     [HttpPut("{id:long}")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -91,6 +96,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     }
 
     [HttpDelete("{id:long}")]
+    [RequirePermission("wardrobe:delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)
@@ -103,6 +109,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
 
     /// <summary>Відправити річ у прання. Повторно: 409.</summary>
     [HttpPost("{id:long}/laundry")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -110,6 +117,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
         => Ok(Laundry(await service.MarkInLaundryAsync(id, ct), "in"));
 
     [HttpDelete("{id:long}/laundry")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -118,6 +126,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
 
     /// <summary>Речі користувача, які зараз у пранні (специфікація ItemsInLaundrySpec).</summary>
     [HttpGet("~/api/users/{userId:long}/laundry")]
+    [RequirePermission("wardrobe:read")]
     [ProducesResponseType<IReadOnlyList<WardrobeItemListDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<WardrobeItemListDto>>> GetInLaundry(long userId, CancellationToken ct)
         => Ok(await service.GetInLaundryAsync(userId, ct));
@@ -125,6 +134,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     // ---------- деталі (1:1) ----------
 
     [HttpPut("{id:long}/detail")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType<ItemDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -144,6 +154,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     // ---------- фото (1:N) ----------
 
     [HttpPost("{id:long}/images")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType<ItemImageDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -163,6 +174,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     }
 
     [HttpPut("{id:long}/images/{imageId:long}/primary")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetPrimaryImage(long id, long imageId, CancellationToken ct)
@@ -172,6 +184,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     }
 
     [HttpDelete("{id:long}/images/{imageId:long}")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RemoveImage(long id, long imageId, CancellationToken ct)
@@ -183,6 +196,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
     // ---------- категорії (M:N) ----------
 
     [HttpPost("{id:long}/categories")]
+    [RequirePermission("wardrobe:publish")]
     [ProducesResponseType<WardrobeItemDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -190,6 +204,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
         => Ok(await service.AddToCategoryAsync(id, input, ct));
 
     [HttpDelete("{id:long}/categories/{categoryId:long}")]
+    [RequirePermission("wardrobe:publish")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RemoveFromCategory(long id, long categoryId, CancellationToken ct)
@@ -200,6 +215,7 @@ public class WardrobeItemsController(IWardrobeItemService service, WardrobeMetri
 
     /// <summary>Речі категорії, додані за останні N днів (LINQ через проміжну сутність M:N, поле AddedAt).</summary>
     [HttpGet("recently-added")]
+    [RequirePermission("wardrobe:read")]
     [ProducesResponseType<IReadOnlyList<WardrobeItemListDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyList<WardrobeItemListDto>>> GetRecentlyAdded(
