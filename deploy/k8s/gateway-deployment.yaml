@@ -1,0 +1,40 @@
+# gateway (YARP). Образ: docker build -t gateway:v1 -f Platform.ApiGateway/Dockerfile .
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: { app: gateway }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: gateway }
+  template:
+    metadata:
+      labels: { app: gateway }
+    spec:
+      containers:
+      - name: gateway
+        image: gateway:v1
+        imagePullPolicy: IfNotPresent          # локально зібраний образ (docker build), без реєстру
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: gateway-config                     # відкриті налаштування (configmap.yaml)
+        - secretRef:
+            name: gateway-secrets                     # рядки підключення й ключ JWT (kubectl create secret, не в репозиторії)
+        startupProbe:                          # повільний старт: міграції БД і сідінг
+          httpGet: { path: /health/startup, port: 8080 }
+          periodSeconds: 5
+          failureThreshold: 36
+        livenessProbe:                         # збій -> перезапуск контейнера (лише процес, без залежностей)
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 10
+          timeoutSeconds: 3
+        readinessProbe:                        # збій -> под виключається з Service (залежності: база, Redis)
+          httpGet: { path: /health/ready, port: 8080 }
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          requests: { cpu: 100m, memory: 192Mi }
+          limits: { memory: 512Mi }

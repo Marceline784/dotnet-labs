@@ -459,6 +459,20 @@ pulumi up
 | IdentityServer | `http://localhost:5300` |
 | Keycloak | `http://localhost:8080` (admin / admin123) |
 
+## Розгортання в Kubernetes (Лаб. 10)
+
+Ручні маніфести, Dockerfile і команди `kubectl create secret`: [deploy/k8s/README.md](deploy/k8s/README.md). Багатоетапні Dockerfile: `Services/Wardrobe/Wardrobe.Api/Dockerfile` (catalog-api з методички), `Platform.ApiGateway/Dockerfile`. Health endpoints `/health/live` і `/health/ready` доступні в усіх середовищах (`Platform.ServiceDefaults`).
+
+Маніфести всієї платформи генерує aspirate з AppHost (без секретів у репозиторії):
+
+```bash
+dotnet tool install -g aspirate
+cd Platform.AppHost
+aspirate init
+aspirate generate --image-pull-policy IfNotPresent
+aspirate apply
+```
+
 ## Робота з Git
 
 - Кожна лабораторна розробляється в **окремій гілці** (`lab-01`, `lab-02`, `lab-03`, `lab-04`, ...), що відгалужується від попередньої; `main` містить лише початковий коміт.

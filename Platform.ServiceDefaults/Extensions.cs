@@ -135,31 +135,31 @@ public static class Extensions
     }
 
     /// <summary>
-    /// /health (усі перевірки), /alive і /health/live (liveness: лише процес), /health/ready (readiness: залежності,
-    /// Degraded дає 200, Unhealthy дає 503), /health/startup. З міркувань безпеки лише в Development.
+    /// Лаб. 10: probes Kubernetes працюють у Production, тому /alive, /health/live, /health/ready і /health/startup
+    /// мапляться в УСІХ середовищах (liveness: лише процес; readiness: залежності, Degraded дає 200, Unhealthy дає 503).
+    /// Деталі помилок у JSON показуються лише в Development. /health (усі перевірки разом) лишається лише в Development.
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         if (app.Environment.IsDevelopment())
-        {
             app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions { ResponseWriter = HealthResponseWriter.WriteAsync });
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions { Predicate = r => r.Tags.Contains(HealthTags.Live) });
-            app.MapHealthChecks("/health/live", new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains(HealthTags.Live),
-                ResponseWriter = HealthResponseWriter.WriteAsync
-            });
-            app.MapHealthChecks("/health/ready", new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains(HealthTags.Ready),
-                ResponseWriter = HealthResponseWriter.WriteAsync
-            });
-            app.MapHealthChecks("/health/startup", new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains(HealthTags.Startup),
-                ResponseWriter = HealthResponseWriter.WriteAsync
-            });
-        }
+
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions { Predicate = r => r.Tags.Contains(HealthTags.Live) });
+        app.MapHealthChecks("/health/live", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains(HealthTags.Live),
+            ResponseWriter = HealthResponseWriter.WriteAsync
+        });
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains(HealthTags.Ready),
+            ResponseWriter = HealthResponseWriter.WriteAsync
+        });
+        app.MapHealthChecks("/health/startup", new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains(HealthTags.Startup),
+            ResponseWriter = HealthResponseWriter.WriteAsync
+        });
         return app;
     }
 }

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sqlserver                 # DNS-ім'я всередині кластера: http://sqlserver
+spec:
+  type: ClusterIP                 # доступний лише всередині кластера
+  selector:
+    app: sqlserver                # поди знаходяться за лейблом
+  ports:
+  - port: 1433                   # порт Service
+    targetPort: 1433               # порт контейнера

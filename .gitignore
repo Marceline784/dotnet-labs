@@ -14,6 +14,11 @@ obj/
 TestResults/
 *.nupkg
 
+# Лаб. 10: секрети aspirate не комітяться
+Platform.AppHost/aspirate-state.json
+Platform.AppHost/aspirate-output/**/*.env
+Platform.AppHost/aspirate-output/**/.*.secret
+
 # Logs
 *.log
 logs/
