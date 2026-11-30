@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Mvc;
 using Recommendations.Api.Metrics;
 using Recommendations.Bll.Dtos;
@@ -16,6 +17,7 @@ public class RecommendationsController(IRecommendationService recommendations, R
     /// Усе зберігається в одній транзакції (або все, або нічого).
     /// </summary>
     [HttpPost]
+    [RequirePermission("recommendations:create")]
     [ProducesResponseType<RecommendationDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -29,6 +31,7 @@ public class RecommendationsController(IRecommendationService recommendations, R
     }
 
     [HttpGet("{id:long}")]
+    [RequirePermission("recommendations:read")]
     [ProducesResponseType<RecommendationDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RecommendationDto>> GetById(long id, CancellationToken ct)
@@ -36,6 +39,7 @@ public class RecommendationsController(IRecommendationService recommendations, R
 
     /// <summary>Історія рекомендацій користувача, найновіші першими.</summary>
     [HttpGet("~/api/users/{userId:long}/recommendations")]
+    [RequirePermission("recommendations:read")]
     [ProducesResponseType<IReadOnlyList<RecommendationSummaryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

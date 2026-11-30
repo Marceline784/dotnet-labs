@@ -431,6 +431,34 @@ Management UI: `http://localhost:15672`. Перевірка: `bash scripts/lab08
 | `WardrobeItemChangedEvent` | Wardrobe | Recommendations | копія `WardrobeItems` оновлюється подією; знімок `OutfitItems` не змінюється |
 | `UserDisplayNameChangedEvent` | Recommendations | Feedback | копія `author.displayName` оновлюється подією; `itemSnapshot[]` не змінюється |
 
+## Аутентифікація й авторизація (Лаб. 09)
+
+Код: `Services/Auth/Auth.Api` (ASP.NET Identity + JWT), `Platform.IdentityServer` (Duende, OAuth 2.0), `infra/keycloak` (Pulumi), `Services/Payments/Payments.Api` (демо), спільна перевірка токенів і `[RequirePermission]` у `Platform.ServiceDefaults/Security`, Gateway з JWT у `Platform.ApiGateway`. Опис, матриця й сценарії: [docs/lab09-auth.md](docs/lab09-auth.md). Postman: `docs/lab09-postman.json`.
+
+Одноразове налаштування:
+
+```bash
+# міграції (один раз, результат коміться в репозиторій)
+dotnet ef migrations add InitialIdentity -p Services/Auth/Auth.Api -o Migrations
+dotnet ef migrations add InitialPersistedGrant -c PersistedGrantDbContext -p Platform.IdentityServer -o Data/Migrations/PersistedGrantDb
+dotnet ef migrations add InitialConfiguration -c ConfigurationDbContext -p Platform.IdentityServer -o Data/Migrations/ConfigurationDb
+dotnet ef migrations add InitialApplication -c ApplicationDbContext -p Platform.IdentityServer -o Data/Migrations/ApplicationDb
+
+# Keycloak: після запуску AppHost
+cd infra/keycloak
+export PULUMI_CONFIG_PASSPHRASE=""
+pulumi login --local
+pulumi stack init dev
+pulumi preview
+pulumi up
+```
+
+| Підхід | Адреса |
+|---|---|
+| Auth Service | `/auth/**`, `/users/**` через Gateway `http://localhost:5000` |
+| IdentityServer | `http://localhost:5300` |
+| Keycloak | `http://localhost:8080` (admin / admin123) |
+
 ## Робота з Git
 
 - Кожна лабораторна розробляється в **окремій гілці** (`lab-01`, `lab-02`, `lab-03`, `lab-04`, ...), що відгалужується від попередньої; `main` містить лише початковий коміт.

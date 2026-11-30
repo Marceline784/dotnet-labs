@@ -18,6 +18,7 @@ builder.Services
     .AddApplication(builder.Configuration)          // MediatR, Pipeline Behaviors, валідатори
     .AddInfrastructure(builder.Configuration);      // MongoDB: контекст, BSON-мапінг, репозиторії, індекси, сідінг
 
+builder.AddWearcastAuthentication();   // Лаб. 09: JWT (Auth Service, IdentityServer, Keycloak) + permission-політики
 builder.AddFeedbackCaching();            // Лаб. 06: L1 (IMemoryCache) + L2 (Redis) + CachingBehavior (після AddApplication)
 builder.Services.AddFeedbackGrpc();      // Лаб. 06
 builder.AddFeedbackIntegrationEvents();   // Лаб. 08: RabbitMQ, consumer UserDisplayNameChanged
@@ -56,6 +57,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 app.MapFeedbackGrpc();      // Лаб. 06: gRPC-ендпоінти

@@ -6,6 +6,9 @@
     <ProjectReference Include="..\Services\Feedback\Feedback.WebApi\Feedback.WebApi.csproj" />
     <ProjectReference Include="..\Platform.Aggregator\Platform.Aggregator.csproj" />
     <ProjectReference Include="..\Platform.ApiGateway\Platform.ApiGateway.csproj" />
+    <ProjectReference Include="..\Platform.IdentityServer\Platform.IdentityServer.csproj" />
+    <ProjectReference Include="..\Services\Auth\Auth.Api\Auth.Api.csproj" />
+    <ProjectReference Include="..\Services\Payments\Payments.Api\Payments.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,6 +30,7 @@
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Redis" Version="13.*" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.*" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.*" />
   </ItemGroup>
 
 </Project>

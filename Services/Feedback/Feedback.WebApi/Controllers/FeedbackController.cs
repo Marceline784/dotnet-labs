@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults.Security;
 using AutoMapper;
 using Feedback.Application.Common.Models;
 using Feedback.Application.Feedbacks.Commands.AddComment;
@@ -24,6 +25,7 @@ public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiCo
 {
     /// <summary>Список із фільтрами, повнотекстовим пошуком (search) і пагінацією на рівні MongoDB.</summary>
     [HttpGet]
+    [RequirePermission("feedback:read")]
     [ProducesResponseType<PagedResult<FeedbackDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResult<FeedbackDto>>> GetList(
@@ -40,6 +42,7 @@ public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiCo
 
     /// <summary>Повний відгук. Версія документа повертається в заголовку ETag.</summary>
     [HttpGet("{id}")]
+    [RequirePermission("feedback:read")]
     [ProducesResponseType<FeedbackDetailsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -52,6 +55,7 @@ public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiCo
 
     /// <summary>Створити відгук: 201 + Location, у тілі рядковий ObjectId.</summary>
     [HttpPost]
+    [RequirePermission("feedback:create")]
     [ProducesResponseType<IdResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -67,6 +71,7 @@ public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiCo
     /// якщо документ уже змінили, повертається 409.
     /// </summary>
     [HttpPut("{id}")]
+    [RequirePermission("feedback:update")]
     [ProducesResponseType<VersionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -87,6 +92,7 @@ public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiCo
 
     /// <summary>Додати вкладений коментар (не більше 5; довше обговорення живе окремо).</summary>
     [HttpPost("{id}/comments")]
+    [RequirePermission("feedback:create")]
     [ProducesResponseType<VersionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -107,6 +113,7 @@ public class FeedbackController(IMapper mapper, FeedbackMetrics metrics) : ApiCo
     }
 
     [HttpDelete("{id}")]
+    [RequirePermission("feedback:delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -32,6 +32,7 @@ builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 // ---- BLL ----
 // Лаб. 06: кеш L1 (IMemoryCache) + L2 (Redis); IWardrobeItemService і ICategoryService відкриваються через кешуючі декоратори
+builder.AddWearcastAuthentication();   // Лаб. 09: JWT (Auth Service, IdentityServer, Keycloak) + permission-політики
 builder.AddWardrobeCaching();
 builder.Services.AddWardrobeGrpc();
 builder.AddWardrobeIntegrationEvents();   // Лаб. 08: RabbitMQ, publisher, події після збереження
@@ -81,6 +82,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 app.MapWardrobeGrpc();      // Лаб. 06: gRPC-ендпоінти (HTTP/2 через https)

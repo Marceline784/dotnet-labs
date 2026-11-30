@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults.Security;
 using Microsoft.AspNetCore.Mvc;
 using Recommendations.Api.Metrics;
 using Recommendations.Bll.Dtos;
@@ -12,6 +13,7 @@ namespace Recommendations.Api.Controllers;
 public class OutfitsController(IOutfitService outfits, RecommendationMetrics metrics) : ControllerBase
 {
     [HttpGet("{id:long}")]
+    [RequirePermission("recommendations:read")]
     [ProducesResponseType<OutfitDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OutfitDto>> GetById(long id, CancellationToken ct)
@@ -22,6 +24,7 @@ public class OutfitsController(IOutfitService outfits, RecommendationMetrics met
     /// неіснуючий образ 404, невідомий статус 400.
     /// </summary>
     [HttpPost("{id:long}/status")]
+    [RequirePermission("recommendations:approve")]
     [ProducesResponseType<OutfitDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -34,6 +37,7 @@ public class OutfitsController(IOutfitService outfits, RecommendationMetrics met
     }
 
     [HttpDelete("{id:long}")]
+    [RequirePermission("recommendations:delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(long id, CancellationToken ct)

@@ -1,3 +1,4 @@
+using Platform.ServiceDefaults.Security;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Wardrobe.Api.Infrastructure;
@@ -13,18 +14,21 @@ namespace Wardrobe.Api.Controllers;
 public class CategoriesController(ICategoryService service) : ControllerBase
 {
     [HttpGet]
+    [RequirePermission("wardrobe:read")]
     [ProducesResponseType<IReadOnlyList<CategoryDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetAll(CancellationToken ct)
         => Ok(await service.GetAllAsync(ct));
 
     /// <summary>Категорія з речами (explicit loading: два окремі SQL-запити).</summary>
     [HttpGet("{id:long}")]
+    [RequirePermission("wardrobe:read")]
     [ProducesResponseType<CategoryWithItemsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoryWithItemsDto>> GetById(long id, CancellationToken ct)
         => Ok(await service.GetWithItemsAsync(id, ct));
 
     [HttpPost]
+    [RequirePermission("wardrobe:create")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -42,6 +46,7 @@ public class CategoriesController(ICategoryService service) : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [RequirePermission("wardrobe:update")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -61,6 +66,7 @@ public class CategoriesController(ICategoryService service) : ControllerBase
 
     /// <summary>Категорію з речами видалити не можна (409).</summary>
     [HttpDelete("{id:long}")]
+    [RequirePermission("wardrobe:delete")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]

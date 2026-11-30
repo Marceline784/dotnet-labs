@@ -1,0 +1,12 @@
+@model LoginViewModel
+
+<form asp-action="Login" method="post">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="error" asp-validation-summary="All"></div>
+    <label>Username</label>
+    <input asp-for="Username" autofocus />
+    <label>Password</label>
+    <input asp-for="Password" type="password" />
+    <label><input asp-for="RememberMe" type="checkbox" style="width:auto" /> Remember me</label>
+    <button type="submit">Sign in</button>
+</form>

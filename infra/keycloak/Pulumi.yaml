@@ -1,0 +1,3 @@
+name: wearcast-keycloak
+runtime: dotnet
+description: Keycloak realm DevRealmDrivers (resource servers, scopes, roles, clients, users) as code

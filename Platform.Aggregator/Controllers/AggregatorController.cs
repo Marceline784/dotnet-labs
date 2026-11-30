@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Platform.Aggregator.Contracts;
 using Platform.Aggregator.Services;
@@ -5,6 +6,7 @@ using Platform.Aggregator.Services;
 namespace Platform.Aggregator.Controllers;
 
 [ApiController]
+[Authorize]   // Лаб. 09: токен користувача перевіряється й тут (Gateway теж валідує його перед проксіюванням)
 [Route("api/aggregator")]
 [Produces("application/json")]
 public class AggregatorController(RecommendationCardService service, ILogger<AggregatorController> logger) : ControllerBase
