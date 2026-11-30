@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis                 # DNS-ім'я всередині кластера: http://redis
+spec:
+  type: ClusterIP                 # доступний лише всередині кластера
+  selector:
+    app: redis                # поди знаходяться за лейблом
+  ports:
+  - port: 6379                   # порт Service
+    targetPort: 6379               # порт контейнера

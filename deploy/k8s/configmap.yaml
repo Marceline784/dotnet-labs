@@ -1,0 +1,31 @@
+# Відкриті налаштування. Подвійне підкреслення відповідає двокрапці в конфігурації .NET:
+# services__wardrobe-api__http__0 -> services:wardrobe-api:http:0. У такому самому форматі Aspire передавав адреси
+# для service discovery (Лаб. 05), тому код Gateway не змінюється. Значення це DNS-імена Kubernetes Service.
+# Секрети (паролі, рядки підключення, ключ JWT) тут НЕ зберігаються: див. README.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  services__recommendations-api__http__0: "http://recommendations-api"
+  services__wardrobe-api__http__0: "http://wardrobe-api"
+  services__feedback-api__http__0: "http://feedback-api"
+  services__aggregator__http__0: "http://aggregator"
+  services__auth-api__http__0: "http://auth-api"
+  services__payments-api__http__0: "http://payments-api"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wardrobe-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Database__ForceSeed: "true"          # демо-дані в кластері (у Production сідінг вимкнений за замовчуванням)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"

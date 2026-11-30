@@ -68,7 +68,8 @@ using (var scope = app.Services.CreateScope())
     await db.Database.MigrateAsync();
 
     var seedEnabled = app.Configuration.GetValue("Database:Seed", true);
-    if (seedEnabled && !app.Environment.IsProduction())
+    // Лаб. 10: у Production сідінг вмикається лише явно (Database__ForceSeed=true у ConfigMap), для демо в кластері
+    if (seedEnabled && (!app.Environment.IsProduction() || app.Configuration.GetValue("Database:ForceSeed", false)))
         await DbInitializer.SeedAsync(db);
 }
 

@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*.user
+.git/
+.github/
+**/node_modules/
+infra/
+deploy/
+docs/
+scripts/
+**/aspirate-output/

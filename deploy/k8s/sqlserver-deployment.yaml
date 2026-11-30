@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sqlserver-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sqlserver
+  labels: { app: sqlserver }
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate                         # один екземпляр з одним томом
+  selector:
+    matchLabels: { app: sqlserver }
+  template:
+    metadata:
+      labels: { app: sqlserver }
+    spec:
+      containers:
+      - name: sqlserver
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        ports:
+        - containerPort: 1433
+        env:
+        - name: ACCEPT_EULA
+          value: "Y"
+        - name: MSSQL_SA_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: sqlserver-secrets
+              key: MSSQL_SA_PASSWORD
+        readinessProbe:
+          tcpSocket: { port: 1433 }
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        livenessProbe:
+          tcpSocket: { port: 1433 }
+          initialDelaySeconds: 60
+          periodSeconds: 20
+        resources:
+          requests: { memory: 1536Mi }
+          limits: { memory: 3Gi }
+        volumeMounts:
+        - name: data
+          mountPath: /var/opt/mssql
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: sqlserver-data

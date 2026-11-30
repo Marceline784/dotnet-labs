@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 
@@ -24,6 +25,8 @@ public static class HealthResponseWriter
     public static Task WriteAsync(HttpContext context, HealthReport report)
     {
         context.Response.ContentType = "application/json; charset=utf-8";
+        // деталі винятків (рядки підключення, імена хостів) показуються лише в Development
+        var showErrors = context.RequestServices.GetService<IHostEnvironment>()?.IsDevelopment() == true;
         var body = new
         {
             status = report.Status.ToString(),
@@ -35,7 +38,7 @@ public static class HealthResponseWriter
                 durationMs = Math.Round(e.Value.Duration.TotalMilliseconds, 1),
                 description = e.Value.Description,
                 tags = e.Value.Tags,
-                error = e.Value.Exception?.Message
+                error = showErrors ? e.Value.Exception?.Message : null
             })
         };
         return context.Response.WriteAsync(JsonSerializer.Serialize(body, Options));
